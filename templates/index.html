@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Combined Lead Dashboard</title>
+  <style>
+    body { 
+      font-family: Arial, sans-serif; 
+      margin: 0; 
+      padding: 20px; 
+      min-width: 320px; /* Prevent excessive squeezing on small screens */
+    }
+    .container { 
+      display: flex; 
+      flex-wrap: wrap; /* Allow wrapping to prevent merging */
+      justify-content: space-between; 
+      gap: 20px; /* Space between tables */
+      max-width: 100%; /* Ensure container stays within viewport */
+      box-sizing: border-box;
+    }
+    .dashboard { 
+      flex: 1; /* Allow dashboards to grow/shrink */
+      min-width: 300px; /* Minimum width to prevent collapse */
+      max-width: 100%; /* Prevent overflow */
+    }
+    table { 
+      border-collapse: collapse; 
+      width: 100%; 
+      margin-bottom: 20px; 
+      table-layout: auto; /* Allow table to adjust column widths */
+    }
+    th, td { 
+      border: 2px solid #ddd; 
+      padding: 10px; 
+      text-align: center; 
+      font-weight: 900; 
+      font-size: 20px; 
+      color: #000000;
+    }
+    th { background-color: #90EE90; color: #000000; }
+    .cre-header { background-color: #FFFFE0; }
+    .snazzy-row { background-color: #F0FFF0; }
+    .total-row { background-color: #FFDAB9; font-weight: 900; font-size: 22px; }
+    .date-row { background-color: #90EE90; }
+    .warning { color: red; font-weight: 900; margin-top: 10px; font-size: 20px; }
+    .mtd-label { 
+      background-color: #90EE90; 
+      writing-mode: vertical-rl; 
+      transform: rotate(180deg); 
+      font-weight: 900; 
+      font-size: 20px; 
+      color: #000000;
+    }
+    /* Date-wise B2B Totals table adjustments */
+    .dashboard:nth-child(2) table { 
+      width: 100%; /* Full width within its container */
+      max-width: 400px; /* Cap width to prevent overflow */
+      margin: 0 auto; /* Center the table */
+    }
+    /* Responsive adjustments for zoom and small screens */
+    @media screen and (max-width: 768px) {
+      .container { 
+        flex-direction: column; /* Stack tables vertically on small screens */
+        align-items: center;
+      }
+      .dashboard { 
+        width: 100%; /* Full width on small screens */
+        max-width: 100%;
+      }
+      .dashboard:nth-child(2) table { 
+        max-width: 100%; /* Allow table to fit container */
+      }
+      th, td { 
+        font-size: 16px; /* Slightly smaller font on small screens */
+        padding: 8px; /* Adjust padding */
+      }
+      .total-row { font-size: 18px; }
+      .mtd-label { font-size: 16px; }
+    }
+    /* Handle zoom by ensuring overflow is scrollable */
+    @media (max-zoom: 2) or (min-resolution: 2dppx) {
+      .container {
+        overflow-x: auto; /* Allow horizontal scrolling if zoomed */
+      }
+      table {
+        min-width: 0; /* Prevent table from forcing overflow */
+      }
+    }
+  </style>
+</head>
+<body>
+  <h2>Upload CSV and Select Date Range</h2>
+  <form method="post" enctype="multipart/form-data">
+    <label for="fromDate">From Date:</label>
+    <input type="date" id="fromDate" name="fromDate" value="2025-09-01">
+    <label for="toDate">To Date:</label>
+    <input type="date" id="toDate" name="toDate" value="2025-09-24">
+    <br><br>
+    <input type="file" id="csvFile" name="csvFile" accept=".csv">
+    <br><br>
+    <input type="submit" value="Process CSV">
+  </form>
+
+  <div class="container" id="tableContainer">
+    <!-- CRE-wise Dashboard -->
+    <div class="dashboard">
+      {% if cre_stage_counts %}
+      <h3>CRE-wise Stage Counts (Date Range: {{ from_date }} to {{ to_date }})</h3>
+      <table>
+        <tr>
+          <th rowspan="2" class="mtd-label">MTD</th>
+          <th colspan="2">DATE</th>
+          <th rowspan="2" class="cre-header">CRE</th>
+          {% for stage in stages %}
+          <th rowspan="2">{{ stage }}</th>
+          {% endfor %}
+          <th rowspan="2">Total</th>
+        </tr>
+        <tr>
+          <th>From</th>
+          <th>To</th>
+        </tr>
+        <tr class="date-row">
+          <td></td>
+          <td>{{ from_date }}</td>
+          <td>{{ to_date }}</td>
+          <td></td>
+          {% for stage in stages %}
+          <td></td>
+          {% endfor %}
+          <td></td>
+        </tr>
+        {% for cre in cres[:-1] %}
+        <tr>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td>{{ cre }}</td>
+          {% for stage in stages %}
+          <td>{{ cre_stage_counts[cre][stage] }}</td>
+          {% endfor %}
+          <td>{{ cre_stage_counts[cre].values() | sum }}</td>
+        </tr>
+        {% endfor %}
+        <tr class="snazzy-row">
+          <td></td>
+          <td></td>
+          <td></td>
+          <td>{{ cres[-1] }}</td>
+          {% for stage in stages %}
+          <td>{{ cre_stage_counts[cres[-1]][stage] }}</td>
+          {% endfor %}
+          <td>{{ cre_stage_counts[cres[-1]].values() | sum }}</td>
+        </tr>
+        <tr class="total-row">
+          <td></td>
+          <td></td>
+          <td></td>
+          <td>TOTAL</td>
+          {% for stage in stages %}
+          <td>{{ stage_totals[stage] }}</td>
+          {% endfor %}
+          <td>{{ total_cre }}</td>
+        </tr>
+      </table>
+      {% endif %}
+    </div>
+
+    <!-- Date-wise Dashboard -->
+    <div class="dashboard">
+      {% if dates %}
+      <h3>Date-wise B2B Totals (Date Range: {{ from_date }} to {{ to_date }})</h3>
+      <table>
+        <tr>
+          <th>Date</th>
+          <th>B2B TOTAL</th>
+        </tr>
+        {% for i in range(dates|length) %}
+        <tr>
+          <td>{{ dates[i] }}</td>
+          <td>{{ date_counts[dates[i]] }}</td>
+        </tr>
+        {% endfor %}
+        <tr class="total-row">
+          <td>Total</td>
+          <td>{{ total_date }}</td>
+        </tr>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+
+  <div id="warnings"></div>
+</body>
+</html>
